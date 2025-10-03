@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Our Monthsary</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;700&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        /* General Styling */
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            background: #e3f0ff; /* Soft blue background */
+            overflow: hidden; /* Hide scrollbars from canvas */
+        }
+
+        .font-cursive {
+            font-family: 'Dancing Script', cursive;
+        }
+        
+        /* Animated Background Canvas */
+        #background-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+        }
+
+        /* Page Transitions */
+        .page {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 1rem;
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.7s ease-in-out, visibility 0.7s;
+        }
+
+        .page.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Crying Face Animation */
+        .crying-face {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: #f0e68c;
+            position: relative;
+            border: 3px solid #333;
+            animation: cry-bob 2s ease-in-out infinite;
+        }
+        .eye {
+            width: 10px;
+            height: 15px;
+            background: #333;
+            border-radius: 50%;
+            position: absolute;
+            top: 35px;
+        }
+        .eye.left { left: 25px; }
+        .eye.right { right: 25px; }
+        .mouth {
+            width: 40px;
+            height: 20px;
+            border: 3px solid #333;
+            border-top: none;
+            border-radius: 0 0 20px 20px;
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        .tear {
+            width: 8px;
+            height: 20px;
+            background: #6bb9f0;
+            border-radius: 50%;
+            position: absolute;
+            top: 55px;
+            animation: fall 2s linear infinite;
+        }
+        .tear.left { left: 26px; }
+        .tear.right { right: 26px; animation-delay: 0.5s; }
+
+        @keyframes cry-bob {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        @keyframes fall {
+            0% { top: 55px; opacity: 1; }
+            100% { top: 100px; opacity: 0; }
+        }
+
+        /* Modal Styling */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 50;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(30, 64, 175, 0.75); /* deeper blue overlay */
+            align-items: center;
+            justify-content: center;
+        }
+        .modal.flex {
+            display: flex;
+        }
+
+        /* Confetti Animation */
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background-color: #f00;
+            opacity: 0.7;
+            border-radius: 50%;
+            animation: fall-confetti 3s linear forwards;
+        }
+        @keyframes fall-confetti {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+    </style>
+</head>
+<body class="bg-blue-100">
+    <canvas id="background-canvas"></canvas>
+
+    <!-- Page 1: Date Entry -->
+    <div id="page1" class="page active">
+    <div class="bg-blue-200/80 backdrop-blur-lg p-8 rounded-2xl shadow-2xl text-center text-blue-900 max-w-md w-full border border-blue-300/30">
+            <h1 class="font-cursive text-5xl md:text-6xl mb-4 text-shadow-lg">Our Motmot Day!</h1>
+            <p class="mb-6 text-lg">Please enter our anniversary date.</p>
+            <input type="date" id="anniversaryDate" class="w-full p-3 rounded-lg text-gray-800 focus:outline-none focus:ring-4 focus:ring-blue-300 transition duration-300 bg-white/80 placeholder-gray-500">
+            <button onclick="checkDate()" class="w-full mt-6 bg-blue-500 hover:bg-blue-600 text-white font-bold py-3 px-6 rounded-lg shadow-xl transition transform hover:scale-105 duration-300 border-2 border-blue-300/50">
+                Continue
+            </button>
+        </div>
+    </div>
+
+    <!-- Page 1.5: Error Page -->
+    <div id="errorPage" class="page">
+    <div class="bg-blue-200/80 backdrop-blur-lg p-8 rounded-2xl shadow-2xl text-center text-blue-900 max-w-md w-full border border-blue-300/30">
+             <div class="mx-auto mb-6 crying-face">
+                <div class="eye left"></div>
+                <div class="eye right"></div>
+                <div class="mouth"></div>
+                <div class="tear left"></div>
+                <div class="tear right"></div>
+            </div>
+            <h1 class="font-cursive text-5xl md:text-6xl mb-4">Wrong Date!</h1>
+            <p class="mb-6 text-lg">Oops! That's not the right day. Please try again.</p>
+            <button onclick="goBackToPage1()" class="w-full mt-4 bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-3 px-6 rounded-lg shadow-xl transition transform hover:scale-105 duration-300 border-2 border-yellow-300/50">
+                Try Again
+            </button>
+        </div>
+    </div>
+
+    <!-- Page 2: Yes/No Question -->
+    <div id="page2" class="page">
+    <div class="bg-blue-200/80 backdrop-blur-lg p-8 rounded-2xl shadow-2xl text-center text-blue-900 max-w-md w-full border border-blue-300/30 relative">
+            <h1 id="monthsaryTitle" class="font-cursive text-4xl md:text-5xl mb-4"></h1>
+            <p class="mb-8 text-xl">Happy Monthsary! Gusto mo ba makita ang malupit kong surprise love?</p>
+            <div class="flex justify-center gap-4">
+                 <button onclick="goToPage(3)" class="bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-8 rounded-lg shadow-xl transition transform hover:scale-105 duration-300 border-2 border-green-300/50">
+                    Yes
+                </button>
+                <button id="noButton" class="bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-8 rounded-lg shadow-xl transition-all duration-300">
+                    No
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Page 3: Content Boxes -->
+    <div id="page3" class="page">
+    <div class="text-center w-full max-w-4xl mx-auto">
+            <h1 class="font-cursive text-5xl md:text-7xl text-white mb-8">A Few Things for You</h1>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Box 1: Pictures -->
+                <div onclick="openModal('picturesModal')" class="bg-blue-100/80 backdrop-blur-lg p-6 rounded-2xl shadow-2xl text-blue-900 text-center cursor-pointer transition transform hover:scale-105 duration-300 hover:bg-blue-200/90 border border-blue-300/30 flex flex-col items-center justify-center">
+                     <svg class="w-10 h-10 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    <h2 class="font-cursive text-4xl mb-2">Our Memories</h2>
+                    <p>A collection of our moments together.</p>
+                </div>
+                <!-- Box 2: Bouquet -->
+                <div onclick="openModal('bouquetModal')" class="bg-blue-100/80 backdrop-blur-lg p-6 rounded-2xl shadow-2xl text-blue-900 text-center cursor-pointer transition transform hover:scale-105 duration-300 hover:bg-blue-200/90 border border-blue-300/30 flex flex-col items-center justify-center">
+                     <svg class="w-10 h-10 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v13m0-13V6a2 2 0 112 2h-2zm0 0V5.5A2.5 2.5 0 109.5 8H12zm-7 4l2.5-2.5M19 12l-2.5-2.5M12 8V5.5A2.5 2.5 0 1114.5 8H12z"></path><path d="M12 21a9 9 0 00-9-9h18a9 9 0 00-9 9z"></path></svg>
+                    <h2 class="font-cursive text-4xl mb-2">A Gift</h2>
+                    <p>Something beautiful, just for you.</p>
+                </div>
+                <!-- Box 3: Song -->
+                <div onclick="openModal('songModal')" class="bg-blue-100/80 backdrop-blur-lg p-6 rounded-2xl shadow-2xl text-blue-900 text-center cursor-pointer transition transform hover:scale-105 duration-300 hover:bg-blue-200/90 border border-blue-300/30 flex flex-col items-center justify-center">
+                    <svg class="w-10 h-10 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19V6l10-3v13M9 19a2 2 0 11-4 0 2 2 0 014 0zm10-10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                    <h2 class="font-cursive text-4xl mb-2">Our Video</h2>
+                    <p>Our video presentation together.</p>
+                </div>
+                <!-- Box 4: Message -->
+                <div onclick="openModal('messageModal')" class="bg-blue-100/80 backdrop-blur-lg p-6 rounded-2xl shadow-2xl text-blue-900 text-center cursor-pointer transition transform hover:scale-105 duration-300 hover:bg-blue-200/90 border border-blue-300/30 flex flex-col items-center justify-center">
+                     <svg class="w-10 h-10 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                    <h2 class="font-cursive text-4xl mb-2">A Message</h2>
+                    <p>A few words from my heart.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <!-- Pictures Modal (Carousel) -->
+    <div id="picturesModal" class="modal">
+    <div class="bg-blue-50 p-6 rounded-2xl shadow-2xl max-w-3xl w-11/12 m-4 relative animate-fade-in max-h-[90vh]">
+            <button onclick="closeModal('picturesModal')" class="absolute top-3 right-4 text-gray-500 hover:text-gray-800 text-4xl font-bold z-20">&times;</button>
+            <h2 class="font-cursive text-4xl text-gray-800 text-center mb-4">Our Memories</h2>
+            <div class="relative w-full">
+                <div id="carousel-container" class="relative w-full h-96 rounded-lg overflow-hidden shadow-lg bg-gray-200">
+                    <!-- Images will be loaded here by JS -->
+                </div>
+                 <button id="prevBtn" class="absolute top-1/2 left-2 transform -translate-y-1/2 bg-white/50 hover:bg-white/80 rounded-full p-2 z-10 transition">
+                    <svg class="w-6 h-6 text-gray-800" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                </button>
+                <button id="nextBtn" class="absolute top-1/2 right-2 transform -translate-y-1/2 bg-white/50 hover:bg-white/80 rounded-full p-2 z-10 transition">
+                    <svg class="w-6 h-6 text-gray-800" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bouquet Modal -->
+    <div id="bouquetModal" class="modal">
+        <div class="bg-white p-6 rounded-2xl shadow-2xl max-w-lg w-11/12 m-4 relative animate-fade-in text-center">
+            <button onclick="closeModal('bouquetModal')" class="absolute top-3 right-4 text-gray-500 hover:text-gray-800 text-3xl font-bold">&times;</button>
+            <h2 class="font-cursive text-4xl text-gray-800 mb-4">For You</h2>
+            <img src="img/Gemini_Generated_Image_uhsoizuhsoizuhso.png" onerror="this.onerror=null;this.src='https://placehold.co/600x800/FFFFFF/333333?text=Image+Not+Found';" alt="Bouquet of white roses" class="rounded-lg shadow-md mx-auto max-h-[70vh] object-contain">
+            <p class="mt-4 text-gray-600">A beautiful bouquet of white roses, just for you.</p>
+        </div>
+    </div>
+
+    <!-- Song Modal -->
+    <div id="songModal" class="modal">
+        <div class="bg-white p-6 rounded-2xl shadow-2xl max-w-lg w-11/12 m-4 relative animate-fade-in text-center">
+            <button onclick="closeModal('songModal')" class="absolute top-3 right-4 text-gray-500 hover:text-gray-800 text-3xl font-bold">&times;</button>
+            <h2 class="font-cursive text-4xl text-gray-800 mb-4">Our Video</h2>
+            <div class="aspect-w-16 aspect-h-9 rounded-lg overflow-hidden">
+                <!-- Replace this iframe with your own video or song embed -->
+                <iframe style="border-radius:12px" src="img/vid motmot.mp4" width="100%" height="352" frameBorder="0" allowfullscreen="" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+            </div>
+            <p class="mt-4 text-gray-600">I hope you like this video.</p>
+        </div>
+    </div>
+
+    <!-- Message Modal -->
+    <div id="messageModal" class="modal">
+        <div class="bg-white p-8 rounded-2xl shadow-2xl max-w-lg w-11/12 m-4 relative animate-fade-in">
+            <button onclick="closeModal('messageModal')" class="absolute top-3 right-4 text-gray-500 hover:text-gray-800 text-3xl font-bold">&times;</button>
+            <h2 class="font-cursive text-4xl text-gray-800 mb-4">From My Heart</h2>
+            <div id="messageContent" class="text-gray-700 leading-relaxed max-h-[60vh] overflow-y-auto pr-4">
+                <p>
+                    Happy <span id="monthsaryCount" class="font-bold">2nd</span> monthsary love! 
+                    (<span id="dayCount" class="font-bold"></span> days together!)
+                    <br/><br/>
+                    Sobrang bilis talaga ng araw, ito yung effort ko for you ngayon love hehehehe kahit na ldr tayo sa ngayon want ko padin na iparamdam sayo na you're really worth it love. I hope na sana magkalive in na tayo this month or next month I really can't wait to be with you na. Tsaka I want to be there with you kung naiistress ka huhuuh para mahug or kiss man lang kita kasi kung nakikita ko ikaw naiistress gustong gusto kita puntahan para lang mahug ko ikaw. I love you so much love lagi mong tatandaan na nandito ako palagi for u, very very special person ka sa buhay ko love I love you and I miss you so muchh!!
+                    <br/><br/>
+                    Love always,
+                    <br/>
+                    babycakes Rob
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Anniversary Date ---
+        const correctDate = '2025-08-15';
+
+        // --- Animated Background ---
+        const canvas = document.getElementById('background-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        let particlesArray;
+
+        const particleCount = 100;
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2 + 1;
+                this.speedX = Math.random() * 1.5 - 0.75;
+                this.speedY = Math.random() * 1.5 - 0.75;
+                this.color = 'rgba(255, 255, 255, 0.7)';
+            }
+            update() {
+                if (this.x > canvas.width || this.x < 0) this.speedX = -this.speedX;
+                if (this.y > canvas.height || this.y < 0) this.speedY = -this.speedY;
+                this.x += this.speedX;
+                this.y += this.speedY;
+            }
+            draw() {
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            particlesArray = [];
+            for (let i = 0; i < particleCount; i++) {
+                particlesArray.push(new Particle());
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = 0; i < particlesArray.length; i++) {
+                particlesArray[i].update();
+                particlesArray[i].draw();
+            }
+            requestAnimationFrame(animateParticles);
+        }
+
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            initParticles();
+        });
+        
+        initParticles();
+        animateParticles();
+
+
+        // --- Navigation ---
+        let currentPage = 1;
+        function goToPage(pageNumber) {
+            const currentPageEl = document.getElementById(`page${currentPage}`) || document.getElementById('errorPage');
+            if (currentPageEl) {
+                currentPageEl.classList.remove('active');
+            }
+
+            setTimeout(() => {
+                const newPageEl = document.getElementById(`page${pageNumber}`);
+                if (newPageEl) {
+                    newPageEl.classList.add('active');
+                    currentPage = pageNumber;
+                }
+            }, 100); // Small delay to allow fade out
+        }
+
+        function goBackToPage1() {
+            goToPage(1);
+        }
+
+        // --- Confetti ---
+        function createConfetti() {
+            for (let i = 0; i < 100; i++) {
+                const confetti = document.createElement('div');
+                confetti.classList.add('confetti');
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.animationDuration = Math.random() * 2 + 3 + 's';
+                confetti.style.backgroundColor = `hsl(${Math.random() * 360}, 100%, 70%)`;
+                document.body.appendChild(confetti);
+                setTimeout(() => confetti.remove(), 5000);
+            }
+        }
+        
+        // --- Monthsary Calculation ---
+        function calculateMonthsary() {
+            const start = new Date(correctDate);
+            const today = new Date();
+            let months = (today.getFullYear() - start.getFullYear()) * 12;
+            months -= start.getMonth();
+            months += today.getMonth();
+            // This is a simple calculation, adjust if more precision is needed
+            months = months <= 0 ? 0 : months;
+            
+            const days = Math.floor((today - start) / (1000 * 60 * 60 * 24));
+            
+            return { months, days };
+        }
+
+        // --- Page 1 Logic ---
+        function checkDate() {
+            const dateInput = document.getElementById('anniversaryDate').value;
+            if (dateInput === correctDate) {
+                createConfetti();
+                const { months, days } = calculateMonthsary();
+                document.getElementById('monthsaryTitle').innerText = `We've been together for ${months} months!`;
+                document.getElementById('monthsaryCount').innerText = `${months}th`;
+                document.getElementById('dayCount').innerText = `${days}`;
+                goToPage(2);
+            } else {
+                document.getElementById('page1').classList.remove('active');
+                document.getElementById('errorPage').classList.add('active');
+                currentPage = 'error';
+            }
+        }
+        
+        // --- Page 2 Logic ---
+        const noButton = document.getElementById('noButton');
+        noButton.addEventListener('mouseover', () => {
+            const container = noButton.parentElement.parentElement;
+            const containerRect = container.getBoundingClientRect();
+            const buttonRect = noButton.getBoundingClientRect();
+
+            let newTop = Math.random() * (containerRect.height - buttonRect.height);
+            let newLeft = Math.random() * (containerRect.width - buttonRect.width);
+            
+            noButton.style.position = 'absolute';
+            noButton.style.top = `${newTop}px`;
+            noButton.style.left = `${newLeft}px`;
+        });
+
+
+        // --- Modal Logic ---
+        let currentModalId = null;
+        function openModal(modalId) {
+            currentModalId = modalId;
+            document.getElementById(modalId).classList.add('flex');
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            modal.classList.remove('flex');
+            currentModalId = null;
+
+            // Stop youtube video when modal closes
+            if (modalId === 'songModal') {
+                const iframe = document.getElementById('songFrame');
+                const src = iframe.src;
+                iframe.src = src; // This reloads the iframe and stops the video
+            }
+        }
+
+        window.onclick = function(event) {
+            if (event.target.classList.contains('modal')) {
+                closeModal(event.target.id);
+            }
+        }
+        
+        // --- Pictures Carousel Logic ---
+        const images = [
+            // IMPORTANT: Replace these placeholder URLs with your actual image paths
+            'img/photo_2025-10-03_12-26-20 (2).jpg',
+            'img/photo_2025-10-03_12-26-20.jpg',
+            'img/photo_2025-10-03_12-26-21.jpg',
+            'img/photo_2025-10-03_12-26-22 (2).jpg',
+            'img/photo_2025-10-03_12-26-22.jpg',
+            'img/photo_2025-10-03_12-26-25.jpg',
+            'img/photo_2025-10-03_12-26-27.jpg',
+            'img/photo_2025-10-03_12-26-37.jpg',
+            'img/photo_2025-10-03_12-26-38.jpg',
+            'img/photo_2025-10-03_12-26-39 (2).jpg',
+            'img/photo_2025-10-03_12-26-39.jpg',
+            'img/photo_2025-10-03_12-26-40.jpg',
+            'img/photo_2025-10-03_12-26-44.jpg',
+            'img/photo_2025-10-03_12-26-47.jpg',
+            'img/photo_2025-10-03_12-26-48.jpg',
+            'img/photo_2025-10-03_12-26-52.jpg',
+            'img/photo_2025-10-03_12-26-53.jpg',
+            'img/photo_2025-10-03_14-38-33.jpg',
+            'img/photo_2025-10-03_16-46-46.jpg',
+            'img/photo_2025-10-03_16-46-58.jpg',
+            'img/photo_2025-10-03_16-47-01.jpg'
+        ];
+        let currentIndex = 0;
+        const carouselContainer = document.getElementById('carousel-container');
+
+        function showImage(index) {
+            carouselContainer.innerHTML = `<img src="${images[index]}" onerror="this.onerror=null;this.src='https://placehold.co/800x600?text=Image+Not+Found';" alt="Memory ${index + 1}" class="w-full h-full object-cover absolute transition-opacity duration-500 opacity-0" style="animation: fadeIn 0.5s forwards;">`;
+        }
+        
+        document.head.insertAdjacentHTML("beforeend", `<style>@keyframes fadeIn { to { opacity: 1; } }</style>`);
+
+        document.getElementById('nextBtn').addEventListener('click', () => {
+            currentIndex = (currentIndex + 1) % images.length;
+            showImage(currentIndex);
+        });
+
+        document.getElementById('prevBtn').addEventListener('click', () => {
+            currentIndex = (currentIndex - 1 + images.length) % images.length;
+            showImage(currentIndex);
+        });
+        
+        // Initialize carousel on modal open
+        const picturesModal = document.getElementById('picturesModal');
+        const observer = new MutationObserver((mutations) => {
+            mutations.forEach((mutation) => {
+                if (mutation.attributeName === 'class' && picturesModal.classList.contains('flex')) {
+                    showImage(currentIndex);
+                }
+            });
+        });
+        observer.observe(picturesModal, { attributes: true });
+
+    </script>
+</body>
+</html>
